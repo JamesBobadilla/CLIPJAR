@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipJar</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='15' fill='%23f03'/%3E%3Cpath d='M32 15v23M21 28l11 11 11-11M18 49h28' fill='none' stroke='%23fff' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<form id="form" novalidate>
+  <div class="bar">
+    <h1>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="15"/><path d="M32 15v23M21 28l11 11 11-11M18 49h28"/></svg>
+      ClipJar
+    </h1>
+    <label class="hidden" for="url">Video links</label>
+    <div class="search">
+      <textarea id="url" rows="1" autocomplete="off" spellcheck="false" autofocus
+        placeholder="Paste a video or playlist link, or several videos at once" aria-describedby="found"></textarea>
+      <button id="paste" type="button" class="link">Paste</button>
+    </div>
+    <button id="go" type="submit" class="red">Convert</button>
+    <button id="open-settings" type="button" class="pill">Settings</button>
+  </div>
+  <div class="options">
+    <fieldset class="chips">
+      <legend class="hidden">Convert to</legend>
+      <label><input type="radio" name="format" value="mp4" checked><span>MP4 video</span></label>
+      <label><input type="radio" name="format" value="mp3"><span>MP3 audio</span></label>
+    </fieldset>
+    <select id="quality" aria-label="Quality"></select>
+    <select id="shape" aria-label="Shape">
+      <option value="original">Original shape</option>
+      <option value="vertical">Vertical 9:16, keep middle</option>
+      <option value="vertical-left">Vertical 9:16, keep left</option>
+      <option value="vertical-right">Vertical 9:16, keep right</option>
+    </select>
+    <label class="check" id="subtitles-option"><input type="checkbox" id="subtitles"> Subtitles</label>
+  </div>
+  <p id="found" hidden><span id="found-text"></span> <button id="see-playlist" type="button" class="link" hidden>Choose from playlist</button></p>
+  <p id="message" role="status"></p>
+</form>
+
+<main>
+  <section id="prepare" aria-label="Video to convert">
+    <div class="player" id="player">
+      <img id="poster" alt="" hidden>
+      <p id="hint">Paste a link to start</p>
+    </div>
+    <div id="details" hidden>
+      <h2 id="title"></h2>
+      <p id="channel"></p>
+      <fieldset class="part">
+        <legend>Part to save</legend>
+        <div class="times">
+          <input id="start" type="text" autocomplete="off" maxlength="12" placeholder="0:00" aria-label="Start time">
+          <button id="mark-start" type="button" class="pill" hidden>Start here</button>
+          <span>to</span>
+          <input id="end" type="text" autocomplete="off" maxlength="12" placeholder="End" aria-label="End time">
+          <button id="mark-end" type="button" class="pill" hidden>End here</button>
+          <button id="add-part" type="button" class="link">Add part</button>
+        </div>
+        <ul id="parts" hidden></ul>
+        <p class="soft" id="part-hint"></p>
+      </fieldset>
+      <label class="name">Save as <input id="name" type="text" autocomplete="off" maxlength="120"></label>
+    </div>
+  </section>
+
+  <div class="lists">
+    <p id="empty" class="soft">Your queue and finished files show up here.</p>
+    <section id="queue" hidden>
+      <div class="head"><h2>Queue</h2><button id="cancel-all" type="button" class="link">Cancel all</button></div>
+      <ul id="waiting" class="videos"></ul>
+    </section>
+    <section id="done" hidden>
+      <div class="head"><h2>Converted</h2><span><button id="open-join" type="button" class="link">Join clips</button><button id="clear" type="button" class="link">Clear list</button></span></div>
+      <ul id="files" class="videos"></ul>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <p>Saving to <span id="folder"></span> <button id="change-folder" type="button" class="link">Change</button></p>
+  <p>Only save videos you own or have permission to use.</p>
+</footer>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <h2 id="settings-title">Settings</h2>
+  <label class="setting">Theme
+    <select id="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="system">Same as Windows</option></select>
+  </label>
+  <label class="setting">Tell me when the queue is done <input type="checkbox" id="alert"></label>
+  <div class="setting">Downloader <button id="update" type="button" class="pill">Update downloader</button></div>
+  <p id="settings-message" class="soft" role="status">If videos stop converting, updating the downloader usually fixes it.</p>
+  <div class="actions"><button type="button" class="pill" data-close>Close</button></div>
+</dialog>
+
+<dialog id="playlist" aria-labelledby="playlist-title">
+  <h2 id="playlist-title">Playlist</h2>
+  <p id="playlist-note" class="soft"></p>
+  <label class="check" id="playlist-all-option"><input type="checkbox" id="playlist-all" checked> Select all</label>
+  <ul id="playlist-videos" class="choices"></ul>
+  <div class="actions"><button type="button" class="pill" data-close>Cancel</button><button id="add-playlist" type="button" class="red">Add videos</button></div>
+</dialog>
+
+<dialog id="join" aria-labelledby="join-title">
+  <h2 id="join-title">Join clips</h2>
+  <p class="soft">Click clips in the order you want them to play. They all take the shape of the first one.</p>
+  <ul id="join-files" class="choices"></ul>
+  <label class="name">Save as <input id="join-name" type="text" autocomplete="off" maxlength="120" placeholder="Joined clips"></label>
+  <p id="join-message" class="error" role="alert"></p>
+  <div class="actions"><button type="button" class="pill" data-close>Cancel</button><button id="start-join" type="button" class="red">Join</button></div>
+</dialog>
+<script src="app.js" type="module"></script>
+</body>
+</html>
