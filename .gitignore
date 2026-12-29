@@ -1,0 +1,8 @@
+# Free tools the app uses, downloaded separately
+bin/
+
+# Made on your PC
+ClipJar.exe
+desktop/icon.ico
+history.json
+window-data/
